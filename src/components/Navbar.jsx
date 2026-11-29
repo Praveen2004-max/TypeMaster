@@ -24,8 +24,6 @@ function Navbar() {
   const [darkMode, setDarkMode] = useState(true);
   const [user, setUser] = useState(null);
   const [profileMenu, setProfileMenu] = useState(false);
-
-  // Navbar visibility
   const [isVisible, setIsVisible] = useState(true);
 
   const previousScrollY = useRef(0);
@@ -70,9 +68,9 @@ function Navbar() {
 
   // =====================================
   // AUTO HIDE / SHOW NAVBAR
-  // Scroll up = Hide
-  // Scroll down = Show
-  // Top = Always visible
+  // UP = HIDE
+  // DOWN = SHOW
+  // TOP = ALWAYS SHOW
   // =====================================
 
   useEffect(() => {
@@ -82,7 +80,7 @@ function Navbar() {
       const currentScrollY = window.scrollY;
       const previousY = previousScrollY.current;
 
-      // Always show navbar at page top
+      // Always show at page top
       if (currentScrollY <= 10) {
         setIsVisible(true);
         previousScrollY.current = currentScrollY;
@@ -91,19 +89,17 @@ function Navbar() {
 
       const difference = currentScrollY - previousY;
 
-      // Ignore tiny scroll movements
-      if (Math.abs(difference) < 6) {
-        return;
-      }
+      // Ignore very small scroll movements
+      if (Math.abs(difference) < 6) return;
 
-      // User scrolls upward
+      // Scrolling upward = hide
       if (difference < 0) {
         setIsVisible(false);
         setMobileMenu(false);
         setProfileMenu(false);
       }
 
-      // User scrolls downward
+      // Scrolling downward = show
       if (difference > 0) {
         setIsVisible(true);
       }
@@ -136,7 +132,6 @@ function Navbar() {
             name: "Dashboard",
             path: user.role === "admin" ? "/admin" : "/dashboard",
           },
-
           ...(user.role !== "admin"
             ? [{ name: "History", path: "/history" }]
             : []),
@@ -145,23 +140,17 @@ function Navbar() {
   ];
 
   // =====================================
-  // NAV LINK STYLING
+  // NAV LINK STYLE
   // =====================================
 
   const linkClass = ({ isActive }) =>
-    `relative whitespace-nowrap py-2 text-[13px] font-medium transition-all duration-200
+    `relative whitespace-nowrap px-1 py-1.5 text-[12px] font-medium transition-colors duration-200
+    after:absolute after:bottom-0 after:left-1 after:h-[2px]
+    after:rounded-full after:bg-yellow-400 after:transition-all after:duration-200
     ${
       isActive
-        ? "text-yellow-400"
-        : "text-gray-400 hover:text-white"
-    }
-    after:absolute after:bottom-0 after:left-0 after:h-[2px]
-    after:rounded-full after:bg-yellow-400 after:transition-all
-    after:duration-300
-    ${
-      isActive
-        ? "after:w-full"
-        : "after:w-0 hover:after:w-full"
+        ? "text-yellow-400 after:w-[calc(100%-8px)]"
+        : "text-gray-400 after:w-0 hover:text-white hover:after:w-[calc(100%-8px)]"
     }`;
 
   // =====================================
@@ -171,7 +160,6 @@ function Navbar() {
   const handleLogout = () => {
     localStorage.removeItem("token");
     sessionStorage.removeItem("token");
-
     localStorage.removeItem("typemaster_current_user");
 
     setUser(null);
@@ -184,17 +172,17 @@ function Navbar() {
   };
 
   // =====================================
-  // PROFILE AVATAR
+  // AVATAR
   // =====================================
 
   const avatar = user?.profileImage ? (
     <img
       src={user.profileImage}
       alt="Profile"
-      className="h-8 w-8 rounded-full border-2 border-yellow-400 object-cover"
+      className="h-7 w-7 rounded-full border border-yellow-400 object-cover"
     />
   ) : (
-    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-yellow-400 to-blue-500 text-sm font-bold text-white">
+    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-yellow-400 to-blue-500 text-xs font-bold text-white">
       {user?.fullName?.charAt(0)?.toUpperCase() || "U"}
     </div>
   );
@@ -204,58 +192,52 @@ function Navbar() {
   // =====================================
 
   const closeMenus = () => {
-    setProfileMenu(false);
     setMobileMenu(false);
+    setProfileMenu(false);
   };
 
   // =====================================
-  // UI
+  // COMPONENT UI
   // =====================================
 
   return (
     <header
       className={`sticky top-0 z-50 w-full border-b border-white/[0.07]
-      bg-[#09090f]/85 backdrop-blur-2xl
+      bg-[#09090f]/90 backdrop-blur-xl
       transition-all duration-300 ease-in-out
       ${
         isVisible
           ? "translate-y-0 opacity-100"
-          : "-translate-y-full opacity-0 pointer-events-none"
+          : "-translate-y-full pointer-events-none opacity-0"
       }`}
     >
       {/* =====================================
-          MAIN NAVBAR
+          ULTRA COMPACT NAVBAR
       ===================================== */}
 
-      <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <nav className="mx-auto flex h-[52px] max-w-7xl items-center justify-between gap-3 px-3 sm:px-5 lg:px-7">
 
         {/* LOGO */}
 
         <Link
           to="/"
           onClick={closeMenus}
-          className="group flex shrink-0 items-center gap-2.5"
+          className="group flex shrink-0 items-center gap-2"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-yellow-400 to-yellow-600 shadow-lg shadow-yellow-400/10 transition-transform duration-300 group-hover:scale-105">
-            <Keyboard size={21} className="text-black" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-yellow-400 to-yellow-600 shadow-md shadow-yellow-400/10 transition-transform duration-200 group-hover:scale-105">
+            <Keyboard size={18} className="text-black" />
           </div>
 
-          <div className="leading-tight">
-            <h1 className="text-lg font-extrabold tracking-tight text-white">
-              Type<span className="text-yellow-400">Master</span>
-            </h1>
-
-            <p className="mt-0.5 text-[8px] font-medium uppercase tracking-[2px] text-gray-500">
-              Master Your Speed
-            </p>
-          </div>
+          <h1 className="text-[15px] font-extrabold tracking-tight text-white">
+            Type<span className="text-yellow-400">Master</span>
+          </h1>
         </Link>
 
         {/* =====================================
             DESKTOP NAVIGATION
         ===================================== */}
 
-        <div className="hidden items-center gap-5 lg:flex xl:gap-7">
+        <div className="hidden items-center gap-2 lg:flex xl:gap-3">
           {navLinks.map((link) => (
             <NavLink
               key={link.name}
@@ -269,102 +251,95 @@ function Navbar() {
         </div>
 
         {/* =====================================
-            DESKTOP ACTIONS
+            DESKTOP RIGHT ACTIONS
         ===================================== */}
 
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="hidden shrink-0 items-center gap-2 lg:flex">
 
-          {/* Notifications */}
+          {/* NOTIFICATION */}
 
           {user && (
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 transition hover:border-yellow-400/30 hover:bg-white/5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-white/5 hover:text-yellow-400">
               <NotificationBell />
             </div>
           )}
 
-          {/* Theme Toggle */}
+          {/* THEME TOGGLE */}
 
           <button
             onClick={() => setDarkMode(!darkMode)}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 text-gray-400 transition hover:border-yellow-400/30 hover:bg-white/5 hover:text-yellow-400"
             aria-label="Toggle theme"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] text-gray-400 transition hover:border-yellow-400/30 hover:text-yellow-400"
           >
             {darkMode ? (
-              <Sun size={17} />
+              <Sun size={15} />
             ) : (
-              <Moon size={17} />
+              <Moon size={15} />
             )}
           </button>
 
-          {/* BEFORE LOGIN */}
+          {/* LOGIN / REGISTER */}
 
           {!user ? (
-            <div className="flex items-center gap-4 pl-1">
-
+            <div className="flex items-center gap-3 pl-1">
               <Link
                 to="/login"
-                className="text-[13px] font-medium text-gray-300 transition hover:text-white"
+                className="text-xs font-medium text-gray-300 transition hover:text-white"
               >
                 Login
               </Link>
 
               <Link
                 to="/register"
-                className="flex items-center gap-2 rounded-lg bg-yellow-400 px-4 py-2 text-xs font-bold text-black shadow-lg shadow-yellow-400/10 transition hover:-translate-y-0.5 hover:bg-yellow-300"
+                className="flex items-center gap-1.5 rounded-md bg-yellow-400 px-3 py-1.5 text-[11px] font-bold text-black transition hover:bg-yellow-300"
               >
                 Get Started
-                <Zap size={14} />
+                <Zap size={12} />
               </Link>
-
             </div>
           ) : (
 
-            /* AFTER LOGIN: PROFILE */
+            /* PROFILE AVATAR + DROPDOWN */
 
             <div className="relative pl-1">
-
               <button
                 onClick={() => setProfileMenu(!profileMenu)}
-                className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-1 pr-2.5 transition hover:border-yellow-400/30 hover:bg-white/[0.08]"
+                aria-label="Open profile menu"
+                aria-expanded={profileMenu}
+                className="flex items-center gap-1.5 rounded-full border border-white/10 p-0.5 pr-2 transition hover:border-yellow-400/40 hover:bg-white/5"
               >
                 {avatar}
 
-                <span className="max-w-20 truncate text-xs font-semibold text-gray-200">
-                  {user.fullName?.split(" ")[0] || "User"}
-                </span>
-
                 <ChevronDown
-                  size={14}
+                  size={13}
                   className={`text-gray-400 transition-transform ${
                     profileMenu ? "rotate-180" : ""
                   }`}
                 />
               </button>
 
-              {/* PROFILE DROPDOWN */}
-
               {profileMenu && (
-                <div className="absolute right-0 top-12 z-50 w-60 overflow-hidden rounded-xl border border-white/10 bg-[#11111c] shadow-2xl shadow-black/40">
+                <div className="absolute right-0 top-10 z-50 w-56 overflow-hidden rounded-xl border border-white/10 bg-[#11111c] shadow-2xl shadow-black/40">
 
-                  {/* User Information */}
+                  {/* USER INFO */}
 
-                  <div className="border-b border-white/10 px-4 py-3.5">
-                    <p className="truncate text-sm font-semibold text-white">
+                  <div className="border-b border-white/10 px-4 py-3">
+                    <p className="truncate text-xs font-semibold text-white">
                       {user.fullName}
                     </p>
 
-                    <p className="mt-1 truncate text-xs text-gray-500">
+                    <p className="mt-1 truncate text-[10px] text-gray-500">
                       {user.email}
                     </p>
 
                     {user.role === "admin" && (
-                      <span className="mt-2 inline-block text-[10px] font-semibold uppercase tracking-wider text-yellow-400">
+                      <span className="mt-1.5 inline-block text-[10px] font-semibold text-yellow-400">
                         Administrator
                       </span>
                     )}
                   </div>
 
-                  {/* Dashboard */}
+                  {/* DASHBOARD */}
 
                   <Link
                     to={
@@ -375,22 +350,22 @@ function Navbar() {
                     onClick={closeMenus}
                     className="flex items-center gap-3 px-4 py-2.5 text-xs text-gray-300 transition hover:bg-white/5 hover:text-yellow-400"
                   >
-                    <LayoutDashboard size={16} />
+                    <LayoutDashboard size={15} />
                     Dashboard
                   </Link>
 
-                  {/* Profile */}
+                  {/* PROFILE */}
 
                   <Link
                     to="/profile"
                     onClick={closeMenus}
                     className="flex items-center gap-3 px-4 py-2.5 text-xs text-gray-300 transition hover:bg-white/5 hover:text-yellow-400"
                   >
-                    <UserRound size={16} />
+                    <UserRound size={15} />
                     My Profile
                   </Link>
 
-                  {/* History */}
+                  {/* HISTORY */}
 
                   {user.role !== "admin" && (
                     <Link
@@ -398,32 +373,31 @@ function Navbar() {
                       onClick={closeMenus}
                       className="flex items-center gap-3 px-4 py-2.5 text-xs text-gray-300 transition hover:bg-white/5 hover:text-yellow-400"
                     >
-                      <History size={16} />
+                      <History size={15} />
                       My History
                     </Link>
                   )}
 
-                  {/* Settings */}
+                  {/* SETTINGS */}
 
                   <Link
                     to="/settings"
                     onClick={closeMenus}
                     className="flex items-center gap-3 px-4 py-2.5 text-xs text-gray-300 transition hover:bg-white/5 hover:text-yellow-400"
                   >
-                    <Settings size={16} />
+                    <Settings size={15} />
                     Settings
                   </Link>
 
-                  {/* Logout */}
+                  {/* LOGOUT */}
 
                   <button
                     onClick={handleLogout}
-                    className="flex w-full items-center gap-3 border-t border-white/10 px-4 py-3 text-xs text-red-400 transition hover:bg-red-500/10"
+                    className="flex w-full items-center gap-3 border-t border-white/10 px-4 py-2.5 text-xs text-red-400 transition hover:bg-red-500/10"
                   >
-                    <LogOut size={16} />
+                    <LogOut size={15} />
                     Logout
                   </button>
-
                 </div>
               )}
             </div>
@@ -431,48 +405,117 @@ function Navbar() {
         </div>
 
         {/* =====================================
-            MOBILE MENU BUTTON
+            MOBILE ACTIONS
         ===================================== */}
 
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex shrink-0 items-center gap-2 lg:hidden">
 
-          {/* Mobile Notification */}
+          {/* MOBILE NOTIFICATION */}
 
           {user && (
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400">
               <NotificationBell />
             </div>
           )}
 
-          {/* Mobile Profile */}
+          {/* MOBILE PROFILE */}
 
           {user && (
-            <Link
-              to="/profile"
-              onClick={closeMenus}
+            <button
+              onClick={() => {
+                setProfileMenu(!profileMenu);
+                setMobileMenu(false);
+              }}
+              aria-label="Open profile"
               className="rounded-full"
             >
               {avatar}
+            </button>
+          )}
+
+          {/* MOBILE MENU BUTTON */}
+
+          <button
+            onClick={() => {
+              setMobileMenu(!mobileMenu);
+              setProfileMenu(false);
+            }}
+            aria-label="Toggle menu"
+            aria-expanded={mobileMenu}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-gray-300 transition hover:border-yellow-400/30 hover:text-yellow-400"
+          >
+            {mobileMenu ? (
+              <X size={18} />
+            ) : (
+              <Menu size={18} />
+            )}
+          </button>
+        </div>
+      </nav>
+
+      {/* =====================================
+          MOBILE PROFILE DROPDOWN
+      ===================================== */}
+
+      {user && profileMenu && (
+        <div className="absolute right-3 top-[48px] z-[60] w-56 overflow-hidden rounded-xl border border-white/10 bg-[#11111c] shadow-2xl lg:hidden">
+
+          <div className="border-b border-white/10 px-4 py-3">
+            <p className="truncate text-xs font-semibold text-white">
+              {user.fullName}
+            </p>
+            <p className="mt-1 truncate text-[10px] text-gray-500">
+              {user.email}
+            </p>
+          </div>
+
+          <Link
+            to={user.role === "admin" ? "/admin" : "/dashboard"}
+            onClick={closeMenus}
+            className="flex items-center gap-3 px-4 py-2.5 text-xs text-gray-300 hover:bg-white/5 hover:text-yellow-400"
+          >
+            <LayoutDashboard size={15} />
+            Dashboard
+          </Link>
+
+          <Link
+            to="/profile"
+            onClick={closeMenus}
+            className="flex items-center gap-3 px-4 py-2.5 text-xs text-gray-300 hover:bg-white/5 hover:text-yellow-400"
+          >
+            <UserRound size={15} />
+            My Profile
+          </Link>
+
+          {user.role !== "admin" && (
+            <Link
+              to="/history"
+              onClick={closeMenus}
+              className="flex items-center gap-3 px-4 py-2.5 text-xs text-gray-300 hover:bg-white/5 hover:text-yellow-400"
+            >
+              <History size={15} />
+              My History
             </Link>
           )}
 
-          {/* Menu Toggle */}
+          <Link
+            to="/settings"
+            onClick={closeMenus}
+            className="flex items-center gap-3 px-4 py-2.5 text-xs text-gray-300 hover:bg-white/5 hover:text-yellow-400"
+          >
+            <Settings size={15} />
+            Settings
+          </Link>
 
           <button
-            onClick={() => setMobileMenu(!mobileMenu)}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 text-gray-300 transition hover:border-yellow-400/30 hover:bg-white/5 hover:text-yellow-400"
-            aria-label="Toggle menu"
-            aria-expanded={mobileMenu}
+            onClick={handleLogout}
+            className="flex w-full items-center gap-3 border-t border-white/10 px-4 py-2.5 text-xs text-red-400 hover:bg-red-500/10"
           >
-            {mobileMenu ? (
-              <X size={20} />
-            ) : (
-              <Menu size={20} />
-            )}
+            <LogOut size={15} />
+            Logout
           </button>
-
         </div>
-      </nav>
+      )}
 
       {/* =====================================
           MOBILE NAVIGATION
@@ -481,16 +524,15 @@ function Navbar() {
       <div
         className={`overflow-hidden border-t border-white/[0.07] bg-[#0d0d16]/95 transition-all duration-300 lg:hidden ${
           mobileMenu
-            ? "max-h-[650px] opacity-100"
+            ? "max-h-[600px] opacity-100"
             : "max-h-0 border-t-transparent opacity-0"
         }`}
       >
-        <div className="px-5 py-4">
+        <div className="px-4 py-3">
 
-          {/* Mobile Links */}
+          {/* MOBILE LINKS */}
 
           <div className="flex flex-col gap-1">
-
             {navLinks.map((link) => (
               <NavLink
                 key={link.name}
@@ -498,7 +540,7 @@ function Navbar() {
                 end={link.path === "/"}
                 onClick={closeMenus}
                 className={({ isActive }) =>
-                  `flex items-center rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                  `rounded-lg px-3 py-2.5 text-xs font-medium transition ${
                     isActive
                       ? "bg-yellow-400/10 text-yellow-400"
                       : "text-gray-400 hover:bg-white/5 hover:text-white"
@@ -508,132 +550,44 @@ function Navbar() {
                 {link.name}
               </NavLink>
             ))}
-
           </div>
 
-          {/* Mobile Theme Toggle */}
+          {/* MOBILE THEME TOGGLE */}
 
           <button
             onClick={() => setDarkMode(!darkMode)}
-            className="mt-3 flex w-full items-center gap-3 rounded-lg border border-white/10 px-3 py-2.5 text-sm text-gray-300 transition hover:bg-white/5"
+            className="mt-2 flex w-full items-center gap-3 rounded-lg border border-white/10 px-3 py-2.5 text-xs text-gray-300 transition hover:bg-white/5"
           >
             {darkMode ? (
-              <Sun size={17} />
+              <Sun size={15} />
             ) : (
-              <Moon size={17} />
+              <Moon size={15} />
             )}
-
             {darkMode ? "Light Mode" : "Dark Mode"}
           </button>
 
-          {/* Mobile User Section */}
+          {/* MOBILE AUTH ACTIONS */}
 
-          <div className="mt-4 border-t border-white/10 pt-4">
+          {!user && (
+            <div className="mt-3 flex gap-2 border-t border-white/10 pt-3">
+              <Link
+                to="/login"
+                onClick={closeMenus}
+                className="flex-1 rounded-lg border border-white/10 py-2.5 text-center text-xs text-gray-300"
+              >
+                Login
+              </Link>
 
-            {!user ? (
-              <div className="flex flex-col gap-3">
-
-                <Link
-                  to="/login"
-                  onClick={closeMenus}
-                  className="rounded-lg px-3 py-2 text-sm text-gray-300 transition hover:bg-white/5"
-                >
-                  Login
-                </Link>
-
-                <Link
-                  to="/register"
-                  onClick={closeMenus}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-yellow-400 py-2.5 text-sm font-bold text-black transition hover:bg-yellow-300"
-                >
-                  Get Started
-                  <Zap size={15} />
-                </Link>
-
-              </div>
-            ) : (
-              <div className="space-y-2">
-
-                {/* User Details */}
-
-                <div className="mb-3 flex items-center gap-3 rounded-lg bg-white/[0.04] p-3">
-                  {avatar}
-
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-white">
-                      {user.fullName}
-                    </p>
-
-                    <p className="truncate text-xs text-gray-500">
-                      {user.email}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Profile */}
-
-                <Link
-                  to="/profile"
-                  onClick={closeMenus}
-                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-300 transition hover:bg-white/5"
-                >
-                  <UserRound size={16} />
-                  My Profile
-                </Link>
-
-                {/* Dashboard */}
-
-                <Link
-                  to={
-                    user.role === "admin"
-                      ? "/admin"
-                      : "/dashboard"
-                  }
-                  onClick={closeMenus}
-                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-300 transition hover:bg-white/5"
-                >
-                  <LayoutDashboard size={16} />
-                  Dashboard
-                </Link>
-
-                {/* History */}
-
-                {user.role !== "admin" && (
-                  <Link
-                    to="/history"
-                    onClick={closeMenus}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-300 transition hover:bg-white/5"
-                  >
-                    <History size={16} />
-                    My History
-                  </Link>
-                )}
-
-                {/* Settings */}
-
-                <Link
-                  to="/settings"
-                  onClick={closeMenus}
-                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-300 transition hover:bg-white/5"
-                >
-                  <Settings size={16} />
-                  Settings
-                </Link>
-
-                {/* Logout */}
-
-                <button
-                  onClick={handleLogout}
-                  className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-red-400 transition hover:bg-red-500/10"
-                >
-                  <LogOut size={16} />
-                  Logout
-                </button>
-
-              </div>
-            )}
-          </div>
-
+              <Link
+                to="/register"
+                onClick={closeMenus}
+                className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-yellow-400 py-2.5 text-xs font-bold text-black"
+              >
+                Get Started
+                <Zap size={13} />
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     </header>
