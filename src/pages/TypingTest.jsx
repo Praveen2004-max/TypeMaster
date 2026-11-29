@@ -994,7 +994,7 @@ function TypingTest() {
             className="mb-6 min-h-52 w-full max-w-full overflow-hidden rounded-2xl border border-yellow-400/20 bg-[#181818] p-5 shadow-inner sm:p-8"
           >
             <div
-              className="w-full font-mono font-medium leading-[2.2] tracking-wide text-left"
+              className="w-full font-['Roboto_Mono'] font-medium leading-[2.2] tracking-wide text-left"
               style={{
                 fontSize: `${paragraphZoom}px`,
                 overflowWrap: "anywhere",
@@ -1004,7 +1004,7 @@ function TypingTest() {
             >
               {renderParagraph()}
             </div>
-          </div>
+          </div>  
 
           {/* TEXTAREA */}
 
