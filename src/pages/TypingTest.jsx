@@ -140,6 +140,20 @@ function TypingTest() {
 
   const routeState = location.state || {};
 
+  const [paragraphZoom, setParagraphZoom] = useState(20);
+
+  const zoomIn = () => {
+    setParagraphZoom((prev) => Math.min(prev + 2, 36));
+  };
+
+  const zoomOut = () => {
+    setParagraphZoom((prev) => Math.max(prev - 2, 14));
+  };
+
+  const resetZoom = () => {
+    setParagraphZoom(20);
+  };
+
   // ======================================
   // SELECTED LESSON FIX
   // ======================================
@@ -912,21 +926,53 @@ function TypingTest() {
           {/* PARAGRAPH HEADER */}
 
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-            <div className="min-w-0">
+            <div>
               <span className="text-[10px] font-extrabold tracking-[2px] text-yellow-400">
-                {selectedLesson
-                  ? "LESSON PRACTICE"
-                  : "TYPING CHALLENGE"}
+                {selectedLesson ? "LESSON PRACTICE" : "TYPING CHALLENGE"}
               </span>
 
-              <h2 className="mt-2 break-words text-xl font-black text-white sm:text-2xl">
-                {activeParagraph?.title || "Typing Practice"}
+              <h2 className="mt-2 text-xl font-black text-white sm:text-2xl">
+                {activeParagraph.title || "Typing Practice"}
               </h2>
             </div>
 
-            <span className="shrink-0 rounded-full border border-yellow-400/20 bg-yellow-400/10 px-4 py-2 text-xs font-bold text-yellow-300">
-              {activeParagraph?.difficulty || "Practice"}
-            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="rounded-full border border-yellow-400/20 bg-yellow-400/10 px-4 py-2 text-xs font-bold text-yellow-300">
+                {activeParagraph.difficulty || "Practice"}
+              </span>
+
+              {/* ZOOM CONTROLS */}
+              <div className="flex items-center gap-1 rounded-xl border border-yellow-400/20 bg-[#181818] p-1.5">
+                <button
+                  type="button"
+                  onClick={zoomOut}
+                  disabled={paragraphZoom <= 14}
+                  title="Zoom Out"
+                  className="grid h-9 w-9 place-items-center rounded-lg text-yellow-400 transition hover:bg-yellow-400/10 disabled:cursor-not-allowed disabled:opacity-30"
+                >
+                  <span className="text-xl font-bold">−</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={resetZoom}
+                  title="Reset Zoom"
+                  className="min-w-14 rounded-lg px-2 py-2 text-xs font-bold text-white transition hover:bg-yellow-400/10"
+                >
+                  {paragraphZoom}px
+                </button>
+
+                <button
+                  type="button"
+                  onClick={zoomIn}
+                  disabled={paragraphZoom >= 36}
+                  title="Zoom In"
+                  className="grid h-9 w-9 place-items-center rounded-lg text-yellow-400 transition hover:bg-yellow-400/10 disabled:cursor-not-allowed disabled:opacity-30"
+                >
+                  <span className="text-xl font-bold">+</span>
+                </button>
+              </div>
+            </div>
           </div>
 
           {/* INSTRUCTIONS */}
@@ -942,8 +988,20 @@ function TypingTest() {
 
           {/* PARAGRAPH - OVERFLOW FIXED */}
 
-          <div className="mb-6 min-h-52 w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-white/10 bg-[#181818] p-4 font-mono text-base leading-8 tracking-wide shadow-inner sm:p-7 sm:text-lg sm:leading-9 lg:p-9 lg:text-xl lg:leading-[2.5rem]">
-            <div className="w-full min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+          {/* PARAGRAPH */}
+
+          <div
+            className="mb-6 min-h-52 w-full max-w-full overflow-hidden rounded-2xl border border-yellow-400/20 bg-[#181818] p-5 shadow-inner sm:p-8"
+          >
+            <div
+              className="w-full font-mono font-medium leading-[2.2] tracking-wide text-left"
+              style={{
+                fontSize: `${paragraphZoom}px`,
+                overflowWrap: "anywhere",
+                wordBreak: "normal",
+                whiteSpace: "pre-wrap",
+              }}
+            >
               {renderParagraph()}
             </div>
           </div>
