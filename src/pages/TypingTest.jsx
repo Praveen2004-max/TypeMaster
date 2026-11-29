@@ -26,7 +26,6 @@ import {
   RefreshCw,
   Timer,
   Gauge,
-  Sparkles,
   Crown,
   Medal,
 } from "lucide-react";
@@ -87,13 +86,48 @@ const SAMPLE_PARAGRAPHS = [
 
 const formatTime = (seconds) => {
   const safe = Math.max(0, Math.floor(seconds || 0));
-
   const minutes = Math.floor(safe / 60);
   const remaining = safe % 60;
 
   return `${String(minutes).padStart(2, "0")}:${String(
     remaining
   ).padStart(2, "0")}`;
+};
+
+// Extract paragraph text from different lesson formats
+const getParagraphContent = (item) => {
+  if (!item) return "";
+
+  if (typeof item === "string") {
+    return item.trim();
+  }
+
+  if (typeof item !== "object") {
+    return "";
+  }
+
+  const possibleContent = [
+    item.content,
+    item.text,
+    item.paragraph,
+    item.paragraphText,
+    item.lessonContent,
+    item.description,
+    item.passage,
+  ];
+
+  for (const value of possibleContent) {
+    if (typeof value === "string" && value.trim()) {
+      return value.trim();
+    }
+
+    if (value && typeof value === "object") {
+      const nested = getParagraphContent(value);
+      if (nested) return nested;
+    }
+  }
+
+  return "";
 };
 
 // ======================================
@@ -104,7 +138,47 @@ function TypingTest() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
 
-  const selectedLesson = location.state?.paragraph || null;
+  const routeState = location.state || {};
+
+  // ======================================
+  // SELECTED LESSON FIX
+  // ======================================
+
+  // Supports different navigation state formats:
+  // navigate("/typing-test", { state: { paragraph: lesson } })
+  // navigate("/typing-test", { state: { lesson: lesson } })
+  // navigate("/typing-test", { state: { selectedLesson: lesson } })
+  // navigate("/typing-test", { state: lesson })
+
+  const lessonCandidates = [
+    routeState.selectedLesson,
+    routeState.lesson,
+    routeState.paragraph,
+    routeState,
+  ];
+
+  const selectedLessonData = lessonCandidates.find(
+    (item) => getParagraphContent(item)
+  );
+
+  const selectedLesson = selectedLessonData
+    ? {
+        ...(
+          typeof selectedLessonData === "object"
+            ? selectedLessonData
+            : {}
+        ),
+        content: getParagraphContent(selectedLessonData),
+        title:
+          selectedLessonData?.title ||
+          selectedLessonData?.name ||
+          routeState.lessonTitle ||
+          "Lesson Practice",
+        difficulty:
+          selectedLessonData?.difficulty || "Practice",
+        _id: selectedLessonData?._id || null,
+      }
+    : null;
 
   const durationParam = searchParams.get("duration");
 
@@ -131,7 +205,7 @@ function TypingTest() {
 
   const [isRunning, setIsRunning] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
-  const [isLoading, setIsLoading] = useState(!selectedLesson);
+  const [isLoading, setIsLoading] = useState(true);
 
   const [loadError, setLoadError] = useState("");
 
@@ -157,24 +231,22 @@ function TypingTest() {
     selectedLesson || paragraphs[paragraphIndex];
 
   const paragraphText =
-    activeParagraph?.content ||
-    activeParagraph?.text ||
-    activeParagraph?.paragraph ||
-    "";
+    getParagraphContent(activeParagraph);
 
   // ======================================
   // FETCH PARAGRAPHS
   // ======================================
 
   useEffect(() => {
-    if (selectedLesson) {
-      setIsLoading(false);
-      return;
-    }
-
     let mounted = true;
 
     const fetchParagraphs = async () => {
+      // If a valid lesson was selected, use it directly.
+      if (selectedLesson?.content) {
+        setIsLoading(false);
+        return;
+      }
+
       try {
         setIsLoading(true);
         setLoadError("");
@@ -199,7 +271,7 @@ function TypingTest() {
           );
         }
       } catch (error) {
-        console.error(error);
+        console.error("Paragraph loading error:", error);
 
         if (mounted) {
           setParagraphs(SAMPLE_PARAGRAPHS);
@@ -545,18 +617,19 @@ function TypingTest() {
 
   const renderParagraph = () => {
     return paragraphText.split("").map((character, index) => {
-      let className = "transition-colors duration-100 ";
+      let className =
+        "transition-colors duration-100 ";
 
       if (index < typedText.length) {
         className +=
           typedText[index] === character
-            ? "text-yellow-700 bg-yellow-100"
-            : "text-red-600 bg-red-100 underline decoration-red-500";
+            ? "text-yellow-400 bg-yellow-400/10"
+            : "text-red-400 bg-red-500/10 underline decoration-red-500";
       } else if (index === typedText.length && !isFinished) {
         className +=
-          "text-yellow-950 bg-yellow-200 rounded-sm ring-1 ring-yellow-400";
+          "text-yellow-100 bg-yellow-400/20 rounded-sm ring-1 ring-yellow-400";
       } else {
-        className += "text-gray-500";
+        className += "text-gray-400";
       }
 
       return (
@@ -597,7 +670,7 @@ function TypingTest() {
         </h2>
 
         <p className="mt-2 text-gray-400">
-          Please add a published paragraph or select a lesson.
+          No lesson paragraph was found. Please select a lesson again.
         </p>
 
         <Link
@@ -649,14 +722,12 @@ function TypingTest() {
   // ======================================
 
   return (
-    <div className="min-h-screen bg-[#171717] px-4 py-6 text-white sm:px-6 lg:px-8">
-
-      <div className="mx-auto max-w-6xl">
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#171717] px-4 py-6 text-white sm:px-6 lg:px-8">
+      <div className="mx-auto w-full min-w-0 max-w-6xl">
 
         {/* HEADER */}
 
         <header className="mb-10 flex items-center justify-between gap-3">
-
           <Link
             to="/dashboard"
             className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-gray-300 transition hover:border-yellow-400/50 hover:text-yellow-400"
@@ -667,10 +738,7 @@ function TypingTest() {
             </span>
           </Link>
 
-          <Link
-            to="/"
-            className="flex items-center gap-3"
-          >
+          <Link to="/" className="flex items-center gap-3">
             <div className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-yellow-300 to-yellow-600 text-black shadow-lg shadow-yellow-500/20">
               <Keyboard size={23} />
             </div>
@@ -696,13 +764,11 @@ function TypingTest() {
               Restart
             </span>
           </button>
-
         </header>
 
         {/* HERO */}
 
         <section className="mb-10 text-center">
-
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-yellow-400/20 bg-yellow-400/10 px-5 py-2 text-xs font-extrabold tracking-[2px] text-yellow-400">
             <Crown size={15} />
             PREMIUM TYPING EXPERIENCE
@@ -721,7 +787,6 @@ function TypingTest() {
           </p>
 
           <div className="mx-auto mt-7 h-1 w-24 rounded-full bg-gradient-to-r from-yellow-200 to-yellow-600" />
-
         </section>
 
         {/* ERROR MESSAGE */}
@@ -736,9 +801,7 @@ function TypingTest() {
         {/* DURATION SELECTOR */}
 
         <section className="mb-6 rounded-2xl border border-white/10 bg-[#202020] p-5 shadow-xl shadow-black/20 sm:p-7">
-
           <div className="mb-6 flex items-center gap-3">
-
             <div className="grid h-12 w-12 place-items-center rounded-xl bg-yellow-400/10 text-yellow-400">
               <Timer size={23} />
             </div>
@@ -752,11 +815,9 @@ function TypingTest() {
                 Select your preferred typing time.
               </p>
             </div>
-
           </div>
 
           <div className="flex flex-wrap gap-2">
-
             {DURATIONS.map((item) => {
               const active = duration === item.value;
 
@@ -775,7 +836,6 @@ function TypingTest() {
                 </button>
               );
             })}
-
           </div>
 
           {isRunning && (
@@ -783,32 +843,27 @@ function TypingTest() {
               Restart the test before changing its duration.
             </p>
           )}
-
         </section>
 
         {/* STATISTICS */}
 
         <section className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-
           {stats.map((stat) => {
             const Icon = stat.icon;
 
             return (
               <div
                 key={stat.label}
-                className="group rounded-2xl border border-white/10 bg-[#202020] p-5 transition duration-300 hover:-trangray-y-1 hover:border-yellow-400/30 hover:shadow-xl hover:shadow-yellow-500/5"
+                className="group min-w-0 rounded-2xl border border-white/10 bg-[#202020] p-5 transition duration-300 hover:-translate-y-1 hover:border-yellow-400/30 hover:shadow-xl hover:shadow-yellow-500/5"
               >
-
                 <div className="flex items-center gap-3">
-
-                  <div className="grid h-10 w-10 place-items-center rounded-xl bg-yellow-400/10 text-yellow-400">
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-yellow-400/10 text-yellow-400">
                     <Icon size={19} />
                   </div>
 
                   <span className="text-xs font-bold text-gray-400">
                     {stat.label}
                   </span>
-
                 </div>
 
                 <h2 className="mt-5 text-3xl font-black tracking-tight text-yellow-300 tabular-nums">
@@ -818,19 +873,15 @@ function TypingTest() {
                 <p className="mt-1 text-[11px] text-gray-500">
                   {stat.subtitle}
                 </p>
-
               </div>
             );
           })}
-
         </section>
 
         {/* PROGRESS */}
 
         <section className="mb-6 rounded-2xl border border-white/10 bg-[#202020] p-5 sm:p-6">
-
-          <div className="mb-4 flex items-center justify-between">
-
+          <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 className="font-extrabold text-white">
                 Typing Progress
@@ -844,44 +895,38 @@ function TypingTest() {
             <span className="text-xl font-black text-yellow-400">
               {Math.round(progress)}%
             </span>
-
           </div>
 
           <div className="h-3 overflow-hidden rounded-full bg-white/10">
-
             <div
               className="h-full rounded-full bg-gradient-to-r from-yellow-200 via-yellow-400 to-yellow-600 shadow-lg shadow-yellow-500/20 transition-all duration-200"
               style={{ width: `${progress}%` }}
             />
-
           </div>
-
         </section>
 
         {/* TYPING AREA */}
 
-        <section className="rounded-2xl border border-white/10 bg-[#202020] p-5 shadow-2xl shadow-black/20 sm:p-8">
+        <section className="w-full min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#202020] p-4 shadow-2xl shadow-black/20 sm:p-8">
 
           {/* PARAGRAPH HEADER */}
 
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-
-            <div>
+            <div className="min-w-0">
               <span className="text-[10px] font-extrabold tracking-[2px] text-yellow-400">
                 {selectedLesson
                   ? "LESSON PRACTICE"
                   : "TYPING CHALLENGE"}
               </span>
 
-              <h2 className="mt-2 text-xl font-black text-white sm:text-2xl">
-                {activeParagraph.title || "Typing Practice"}
+              <h2 className="mt-2 break-words text-xl font-black text-white sm:text-2xl">
+                {activeParagraph?.title || "Typing Practice"}
               </h2>
             </div>
 
-            <span className="rounded-full border border-yellow-400/20 bg-yellow-400/10 px-4 py-2 text-xs font-bold text-yellow-300">
-              {activeParagraph.difficulty || "Practice"}
+            <span className="shrink-0 rounded-full border border-yellow-400/20 bg-yellow-400/10 px-4 py-2 text-xs font-bold text-yellow-300">
+              {activeParagraph?.difficulty || "Practice"}
             </span>
-
           </div>
 
           {/* INSTRUCTIONS */}
@@ -889,20 +934,23 @@ function TypingTest() {
           <div className="mb-5 flex items-start gap-3 rounded-xl border border-yellow-400/10 bg-yellow-400/5 p-4 text-xs leading-6 text-yellow-200/80">
             <Keyboard size={18} className="mt-1 shrink-0 text-yellow-400" />
 
-            Type the paragraph below. Correct characters will be
-            highlighted in gold and incorrect characters in red.
+            <span>
+              Type the paragraph below. Correct characters will be
+              highlighted in gold and incorrect characters in red.
+            </span>
           </div>
 
-          {/* PARAGRAPH */}
+          {/* PARAGRAPH - OVERFLOW FIXED */}
 
-          <div className="mb-6 min-h-52 rounded-2xl border border-white/10 bg-[#181818] p-6 font-mono text-base leading-[2.4] tracking-wide shadow-inner sm:p-9 sm:text-lg lg:text-xl">
-            {renderParagraph()}
+          <div className="mb-6 min-h-52 w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-white/10 bg-[#181818] p-4 font-mono text-base leading-8 tracking-wide shadow-inner sm:p-7 sm:text-lg sm:leading-9 lg:p-9 lg:text-xl lg:leading-[2.5rem]">
+            <div className="w-full min-w-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+              {renderParagraph()}
+            </div>
           </div>
 
           {/* TEXTAREA */}
 
-          <div className="rounded-2xl border border-white/10 bg-[#181818] p-4 transition focus-within:border-yellow-400/60 focus-within:ring-4 focus-within:ring-yellow-400/10 sm:p-5">
-
+          <div className="w-full min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#181818] p-4 transition focus-within:border-yellow-400/60 focus-within:ring-4 focus-within:ring-yellow-400/10 sm:p-5">
             <label
               htmlFor="typing-input"
               className="mb-4 flex items-center gap-2 text-[10px] font-extrabold tracking-[2px] text-yellow-400"
@@ -926,11 +974,10 @@ function TypingTest() {
               autoCapitalize="off"
               autoComplete="off"
               autoCorrect="off"
-              className="min-h-48 w-full resize-y rounded-xl border border-white/10 bg-[#222222] p-5 font-mono text-sm leading-8 text-yellow-100 outline-none transition placeholder:text-gray-600 focus:border-yellow-400/50 sm:text-base disabled:cursor-not-allowed disabled:opacity-50"
+              className="block min-h-48 w-full max-w-full resize-y break-words rounded-xl border border-white/10 bg-[#222222] p-5 font-mono text-sm leading-8 text-yellow-100 outline-none transition placeholder:text-gray-600 focus:border-yellow-400/50 sm:text-base disabled:cursor-not-allowed disabled:opacity-50"
             />
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[11px]">
-
               <span className="flex items-center gap-2 text-gray-500">
                 {isRunning ? (
                   <>
@@ -950,15 +997,12 @@ function TypingTest() {
               <span className="text-gray-500">
                 {typedText.length} characters typed
               </span>
-
             </div>
-
           </div>
 
           {/* ACTION BUTTONS */}
 
           <div className="mt-6 flex flex-col justify-end gap-3 sm:flex-row">
-
             <button
               onClick={restartTest}
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-6 py-3.5 text-sm font-bold text-gray-300 transition hover:border-yellow-400/40 hover:bg-yellow-400/10 hover:text-yellow-300"
@@ -970,28 +1014,23 @@ function TypingTest() {
             {!selectedLesson && (
               <button
                 onClick={nextParagraph}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-yellow-300 to-yellow-500 px-6 py-3.5 text-sm font-black text-black shadow-lg shadow-yellow-500/20 transition hover:-trangray-y-0.5 hover:shadow-yellow-500/30"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-yellow-300 to-yellow-500 px-6 py-3.5 text-sm font-black text-black shadow-lg shadow-yellow-500/20 transition hover:-translate-y-0.5 hover:shadow-yellow-500/30"
               >
                 Next Paragraph
                 <ArrowRight size={17} />
               </button>
             )}
-
           </div>
-
         </section>
 
         {/* RESULT SECTION */}
 
         {isFinished && results && (
-          <section className="mt-7 overflow-hidden rounded-2xl border border-yellow-400/20 bg-[#202020] shadow-2xl shadow-yellow-500/5">
-
+          <section className="mt-7 w-full min-w-0 overflow-hidden rounded-2xl border border-yellow-400/20 bg-[#202020] shadow-2xl shadow-yellow-500/5">
             <div className="h-1.5 bg-gradient-to-r from-yellow-200 via-yellow-400 to-yellow-600" />
 
-            <div className="p-6 sm:p-9">
-
+            <div className="p-5 sm:p-9">
               <div className="mb-8 flex flex-wrap items-center gap-4">
-
                 <div className="grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-yellow-200 to-yellow-600 text-black shadow-lg shadow-yellow-500/20">
                   <Trophy size={31} />
                 </div>
@@ -1009,13 +1048,11 @@ function TypingTest() {
                     Your typing performance summary is ready.
                   </p>
                 </div>
-
               </div>
 
               {/* RESULT CARDS */}
 
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-
                 {[
                   {
                     label: "WPM",
@@ -1055,12 +1092,12 @@ function TypingTest() {
                   return (
                     <div
                       key={item.label}
-                      className="rounded-xl border border-white/10 bg-[#181818] p-5 transition hover:border-yellow-400/30"
+                      className="min-w-0 rounded-xl border border-white/10 bg-[#181818] p-4 transition hover:border-yellow-400/30 sm:p-5"
                     >
                       <div className="flex items-center gap-2">
                         <Icon
                           size={16}
-                          className="text-yellow-400"
+                          className="shrink-0 text-yellow-400"
                         />
 
                         <p className="text-xs font-bold text-gray-500">
@@ -1069,23 +1106,21 @@ function TypingTest() {
                       </div>
 
                       <h3
-                        className={`mt-3 text-2xl font-black ${
+                        className={`mt-3 break-words text-2xl font-black ${
                           item.color || "text-yellow-300"
                         }`}
                       >
                         {item.value}
                       </h3>
-
                     </div>
                   );
                 })}
-
               </div>
 
               {/* SAVE STATUS */}
 
               <div
-                className={`mt-6 flex items-center gap-3 rounded-xl border p-4 text-xs font-semibold ${
+                className={`mt-6 flex items-start gap-3 break-words rounded-xl border p-4 text-xs font-semibold ${
                   saveStatus === "saved"
                     ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
                     : saveStatus === "error"
@@ -1094,22 +1129,23 @@ function TypingTest() {
                 }`}
               >
                 {saveStatus === "saving" ? (
-                  <Loader2 size={18} className="animate-spin" />
+                  <Loader2 size={18} className="shrink-0 animate-spin" />
                 ) : saveStatus === "saved" ? (
-                  <CheckCircle2 size={18} />
+                  <CheckCircle2 size={18} className="shrink-0" />
                 ) : saveStatus === "error" ? (
-                  <AlertCircle size={18} />
+                  <AlertCircle size={18} className="shrink-0" />
                 ) : (
-                  <Clock size={18} />
+                  <Clock size={18} className="shrink-0" />
                 )}
 
-                {saveMessage || "Your result is ready."}
+                <span>
+                  {saveMessage || "Your result is ready."}
+                </span>
               </div>
 
               {/* RESULT BUTTONS */}
 
               <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-
                 <button
                   onClick={restartTest}
                   className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-6 py-3.5 text-sm font-bold text-gray-300 transition hover:border-yellow-400/40 hover:text-yellow-300"
@@ -1135,18 +1171,14 @@ function TypingTest() {
                   <Home size={17} />
                   Dashboard
                 </Link>
-
               </div>
-
             </div>
-
           </section>
         )}
 
         {/* FOOTER */}
 
         <footer className="py-10 text-center">
-
           <div className="mb-3 flex justify-center">
             <Medal size={23} className="text-yellow-400" />
           </div>
@@ -1158,9 +1190,7 @@ function TypingTest() {
           <p className="mt-2 text-xs text-gray-600">
             © {new Date().getFullYear()} TypeMaster. All rights reserved.
           </p>
-
         </footer>
-
       </div>
     </div>
   );
