@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Keyboard,
   User,
@@ -10,18 +10,18 @@ import {
   EyeOff,
   ArrowRight,
   CheckCircle2,
-  Send,
 } from "lucide-react";
 
 import { apiRequest } from "../services/api";
 
 function Register() {
+  const navigate = useNavigate();
+
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
 
   const [errors, setErrors] = useState({});
-  const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [registrationComplete, setRegistrationComplete] = useState(false);
 
@@ -45,8 +45,6 @@ function Register() {
       [name]: "",
       server: "",
     }));
-
-    setMessage("");
   };
 
   const validateForm = () => {
@@ -54,8 +52,11 @@ function Register() {
 
     if (!formData.fullName.trim()) {
       newErrors.fullName = "Full name is required";
-    } else if (formData.fullName.trim().length < 2) {
-      newErrors.fullName = "Name must contain at least 2 characters";
+    } else if (
+      formData.fullName.trim().length < 2 ||
+      formData.fullName.trim().length > 80
+    ) {
+      newErrors.fullName = "Name must contain 2 to 80 characters";
     }
 
     if (!formData.email.trim()) {
@@ -70,6 +71,8 @@ function Register() {
       newErrors.password = "Password is required";
     } else if (formData.password.length < 8) {
       newErrors.password = "Password must be at least 8 characters";
+    } else if (new TextEncoder().encode(formData.password).length > 72) {
+      newErrors.password = "Password must not exceed 72 bytes";
     }
 
     if (!formData.confirmPassword) {
@@ -83,7 +86,6 @@ function Register() {
     }
 
     setErrors(newErrors);
-
     return Object.keys(newErrors).length === 0;
   };
 
@@ -94,7 +96,6 @@ function Register() {
 
     try {
       setIsLoading(true);
-      setMessage("");
       setErrors({});
 
       const response = await apiRequest("/auth/register", {
@@ -106,12 +107,11 @@ function Register() {
         }),
       });
 
-      setRegistrationComplete(true);
+      if (!response?.success) {
+        throw new Error(response?.message || "Registration failed.");
+      }
 
-      setMessage(
-        response.message ||
-          "Account created! Please check your email to verify your account."
-      );
+      setRegistrationComplete(true);
 
       setFormData({
         fullName: "",
@@ -167,7 +167,7 @@ function Register() {
               "Compete on the global leaderboard",
             ].map((item) => (
               <div key={item} className="flex items-center gap-3 text-gray-300">
-                <CheckCircle2 className="text-green-400" size={20} />
+                <CheckCircle2 className="text-yellow-400" size={20} />
                 {item}
               </div>
             ))}
@@ -198,38 +198,30 @@ function Register() {
           {registrationComplete ? (
             <div className="text-center">
               <div className="w-20 h-20 mx-auto rounded-full bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center mb-7">
-                <Send size={36} className="text-yellow-400" />
+                <CheckCircle2 size={38} className="text-yellow-400" />
               </div>
 
               <p className="text-yellow-400 text-sm font-semibold mb-3">
-                VERIFY YOUR EMAIL
+                ACCOUNT CREATED
               </p>
 
               <h2 className="text-3xl font-bold mb-4">
-                Check your inbox!
+                Welcome to TypeMaster!
               </h2>
 
-              <p className="text-gray-400 leading-7 mb-6">
-                Your TypeMaster account has been created. We have requested
-                an email verification link. Please open your Gmail and
-                verify your email address before logging in.
+              <p className="text-gray-400 leading-7 mb-7">
+                Your account has been created successfully. You can now
+                login using your email address and password.
               </p>
 
-              <div className="bg-yellow-500/10 border border-yellow-500/20 text-yellow-300 p-4 rounded-xl text-sm mb-7">
-                {message}
-              </div>
-
-              <p className="text-gray-400 text-sm mb-6">
-                Don't forget to check your Spam folder.
-              </p>
-
-              <Link
-                to="/login"
+              <button
+                type="button"
+                onClick={() => navigate("/login", { replace: true })}
                 className="w-full flex items-center justify-center gap-2 bg-yellow-600 hover:bg-yellow-700 py-4 rounded-xl font-semibold transition"
               >
-                Go to Login
+                Continue to Login
                 <ArrowRight size={18} />
-              </Link>
+              </button>
 
               <button
                 type="button"
@@ -271,6 +263,7 @@ function Register() {
                       onChange={handleChange}
                       placeholder="Enter your full name"
                       autoComplete="name"
+                      maxLength={80}
                       className="w-full bg-transparent py-4 outline-none"
                     />
                   </div>

@@ -29,7 +29,6 @@ function Login() {
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
 
-  // Handle input changes
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -47,14 +46,13 @@ function Login() {
     setMessage("");
   };
 
-  // Form validation
   const validateForm = () => {
     const newErrors = {};
 
     if (!formData.email.trim()) {
       newErrors.email = "Email is required";
     } else if (
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())
     ) {
       newErrors.email = "Enter a valid email address";
     }
@@ -89,26 +87,37 @@ function Login() {
         }),
       });
 
-      // Clear previous token
+      if (!response?.token || !response?.user) {
+        throw new Error("Invalid login response from server.");
+      }
+
+      // Clear old authentication data
       localStorage.removeItem("token");
       sessionStorage.removeItem("token");
 
-      // Remember Me functionality
-      if (rememberMe) {
-        localStorage.setItem("token", response.token);
-      } else {
-        sessionStorage.setItem("token", response.token);
-      }
+      localStorage.removeItem("user");
+      sessionStorage.removeItem("user");
 
-      // Save logged-in user information
-      localStorage.setItem(
+      localStorage.removeItem("typemaster_current_user");
+      sessionStorage.removeItem("typemaster_current_user");
+
+      // Remember Me
+      const storage = rememberMe ? localStorage : sessionStorage;
+
+      storage.setItem("token", response.token);
+
+      // Save user information
+      storage.setItem(
         "typemaster_current_user",
         JSON.stringify(response.user)
       );
 
+      // Save compatibility key for existing components
+      storage.setItem("user", JSON.stringify(response.user));
+
       setMessage("Login successful!");
 
-      // Redirect according to user role
+      // Redirect according to role
       if (response.user.role === "admin") {
         navigate("/admin", { replace: true });
       } else {
@@ -125,10 +134,8 @@ function Login() {
 
   return (
     <div className="min-h-screen bg-[#09090f] text-white flex">
-
       {/* Left Side */}
       <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-gradient-to-br from-yellow-950 via-[#15102b] to-[#09090f] p-14 flex-col justify-between">
-
         <div className="absolute w-96 h-96 bg-yellow-600/20 blur-[120px] rounded-full -top-20 -left-20" />
 
         <div className="absolute w-96 h-96 bg-blue-600/20 blur-[120px] rounded-full bottom-0 right-0" />
@@ -144,7 +151,6 @@ function Login() {
         </Link>
 
         <div className="relative z-10 max-w-lg">
-
           <div className="inline-flex items-center gap-2 bg-white/5 border border-white/10 px-4 py-2 rounded-full text-yellow-300 text-sm mb-7">
             <CheckCircle2 size={16} />
             Improve your typing journey
@@ -163,7 +169,6 @@ function Login() {
           </p>
 
           <div className="grid grid-cols-3 gap-5 mt-12">
-
             <div>
               <h3 className="text-3xl font-bold">100+</h3>
               <p className="text-gray-500 text-sm mt-2">Exercises</p>
@@ -178,7 +183,6 @@ function Login() {
               <h3 className="text-3xl font-bold">24/7</h3>
               <p className="text-gray-500 text-sm mt-2">Learning</p>
             </div>
-
           </div>
         </div>
 
@@ -189,9 +193,7 @@ function Login() {
 
       {/* Right Side */}
       <div className="w-full lg:w-1/2 flex items-center justify-center px-5 py-12 sm:px-10">
-
         <div className="w-full max-w-md">
-
           {/* Mobile Logo */}
           <Link
             to="/"
@@ -208,7 +210,6 @@ function Login() {
 
           {/* Heading */}
           <div className="mb-9">
-
             <p className="text-yellow-400 text-sm font-semibold mb-3">
               WELCOME BACK
             </p>
@@ -220,53 +221,12 @@ function Login() {
             <p className="text-gray-400">
               Enter your details to continue learning.
             </p>
-
-          </div>
-
-          {/* Social Buttons */}
-          <div className="grid grid-cols-2 gap-4 mb-7">
-
-            <button
-              type="button"
-              onClick={() =>
-                setMessage("Google login is not connected yet.")
-              }
-              className="flex items-center justify-center gap-3 bg-[#151520] border border-white/10 hover:border-yellow-500/50 rounded-xl py-3 transition"
-            >
-              Google
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                setMessage("GitHub login is not connected yet.")
-              }
-              className="flex items-center justify-center gap-3 bg-[#151520] border border-white/10 hover:border-yellow-500/50 rounded-xl py-3 transition"
-            >
-              GitHub
-            </button>
-
-          </div>
-
-          {/* Divider */}
-          <div className="flex items-center gap-4 mb-7">
-
-            <div className="h-px flex-1 bg-white/10" />
-
-            <span className="text-gray-500 text-sm">
-              OR CONTINUE WITH EMAIL
-            </span>
-
-            <div className="h-px flex-1 bg-white/10" />
-
           </div>
 
           {/* Login Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
-
             {/* Email */}
             <div>
-
               <label className="block text-sm font-medium mb-2">
                 Email Address
               </label>
@@ -278,7 +238,6 @@ function Login() {
                     : "border-white/10 focus-within:border-yellow-500"
                 }`}
               >
-
                 <Mail size={19} className="text-gray-500" />
 
                 <input
@@ -290,7 +249,6 @@ function Login() {
                   autoComplete="email"
                   className="w-full bg-transparent py-4 outline-none text-white placeholder:text-gray-600"
                 />
-
               </div>
 
               {errors.email && (
@@ -298,26 +256,13 @@ function Login() {
                   {errors.email}
                 </p>
               )}
-
             </div>
 
             {/* Password */}
             <div>
-
-              <div className="flex items-center justify-between mb-2">
-
-                <label className="text-sm font-medium">
-                  Password
-                </label>
-
-                <Link
-                  to="/forgot-password"
-                  className="text-yellow-400 hover:text-yellow-300 text-sm"
-                >
-                  Forgot Password?
-                </Link>
-
-              </div>
+              <label className="block text-sm font-medium mb-2">
+                Password
+              </label>
 
               <div
                 className={`flex items-center gap-3 bg-[#151520] border rounded-xl px-4 transition ${
@@ -326,7 +271,6 @@ function Login() {
                     : "border-white/10 focus-within:border-yellow-500"
                 }`}
               >
-
                 <Lock size={19} className="text-gray-500" />
 
                 <input
@@ -341,11 +285,9 @@ function Login() {
 
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
+                  onClick={() => setShowPassword((previous) => !previous)}
                   className="text-gray-500 hover:text-white"
-                  aria-label={
-                    showPassword ? "Hide password" : "Show password"
-                  }
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? (
                     <EyeOff size={19} />
@@ -353,7 +295,6 @@ function Login() {
                     <Eye size={19} />
                   )}
                 </button>
-
               </div>
 
               {errors.password && (
@@ -361,14 +302,11 @@ function Login() {
                   {errors.password}
                 </p>
               )}
-
             </div>
 
             {/* Remember Me */}
             <div className="flex items-center justify-between gap-3">
-
               <label className="flex items-center gap-3 text-sm text-gray-400 cursor-pointer">
-
                 <input
                   type="checkbox"
                   checked={rememberMe}
@@ -377,13 +315,11 @@ function Login() {
                 />
 
                 Remember me
-
               </label>
 
               <span className="text-xs text-gray-500">
                 Secure Login
               </span>
-
             </div>
 
             {/* Server Error */}
@@ -410,13 +346,11 @@ function Login() {
 
               {!isLoading && <ArrowRight size={18} />}
             </button>
-
           </form>
 
           {/* Register Link */}
           <p className="text-center text-gray-400 text-sm mt-8">
             Don't have an account?{" "}
-
             <Link
               to="/register"
               className="text-yellow-400 hover:text-yellow-300 font-semibold"
@@ -427,19 +361,15 @@ function Login() {
 
           {/* Back Home */}
           <div className="text-center mt-8">
-
             <Link
               to="/"
               className="text-gray-500 hover:text-yellow-400 text-sm transition"
             >
               ← Back to Home
             </Link>
-
           </div>
-
         </div>
       </div>
-
     </div>
   );
 }

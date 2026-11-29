@@ -42,25 +42,6 @@ const userSchema = new mongoose.Schema(
       default: true,
     },
 
-    // Email Verification
-    isEmailVerified: {
-      type: Boolean,
-      default: false,
-    },
-
-    emailVerificationToken: {
-      type: String,
-      default: undefined,
-      select: false,
-    },
-
-    emailVerificationExpires: {
-      type: Date,
-      default: undefined,
-      select: false,
-    },
-
-    // Profile
     bio: {
       type: String,
       default: "Learning to type faster every day.",
@@ -73,19 +54,6 @@ const userSchema = new mongoose.Schema(
       default: "India",
       trim: true,
       maxlength: 100,
-    },
-
-    // Forgot Password
-    resetPasswordToken: {
-      type: String,
-      default: undefined,
-      select: false,
-    },
-
-    resetPasswordExpires: {
-      type: Date,
-      default: undefined,
-      select: false,
     },
 
     passwordChangedAt: {
